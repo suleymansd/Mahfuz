@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Zırh: canlı şifreleme paneli</title>
-<meta name="description" content="Zırh şifreleme kütüphanesinin tarayıcıda çalışan canlı paneli: şifrele, dosya yapısını incele, kurcalamayı dene.">
+<title>Mahfuz: canlı şifreleme paneli</title>
+<meta name="description" content="Mahfuz şifreleme kütüphanesinin tarayıcıda çalışan canlı paneli: şifrele, dosya yapısını incele, kurcalamayı dene.">
 <style>
 :root {
   color-scheme: dark light;
@@ -141,7 +141,7 @@ footer { margin-top: 44px; color: var(--muted); font-size: 13px; }
 <header class="top">
   <div class="brand">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 6.5v8.6c0 7.1 4.8 12.4 12 14.9 7.2-2.5 12-7.8 12-14.9V6.5L16 2Z" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round"/><path d="M11 11h10l-8 10h8" fill="none" stroke="var(--text)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <h1>Zırh</h1>
+    <h1>Mahfuz</h1>
   </div>
   <p class="lede">Kuantum sonrası hibrit şifreleme kütüphanesinin canlı paneli. Aşağıdaki her şey, Rust ile yazılmış gerçek kütüphanenin WebAssembly derlemesiyle <b>tarayıcınızda</b> çalışır; hiçbir veri sunucuya gönderilmez.</p>
   <div class="chips">
@@ -183,7 +183,7 @@ footer { margin-top: 44px; color: var(--muted); font-size: 13px; }
       </div>
       <div class="row">
         <button type="button" class="btn primary" id="btn-encrypt" disabled>Şifrele</button>
-        <button type="button" class="btn" id="btn-download" disabled>.zirh dosyasını indir</button>
+        <button type="button" class="btn" id="btn-download" disabled>.mahfuz dosyasını indir</button>
       </div>
     </div>
 
@@ -247,7 +247,7 @@ footer { margin-top: 44px; color: var(--muted); font-size: 13px; }
 </section>
 
 <section id="katmanlar">
-  <div class="head"><h2>Hangi algoritmalar</h2><p>Zırh kendi şifresini icat etmez; yıllarca incelenmiş standart algoritmaları güvenli biçimde birleştirir.</p></div>
+  <div class="head"><h2>Hangi algoritmalar</h2><p>Mahfuz kendi şifresini icat etmez; yıllarca incelenmiş standart algoritmaları güvenli biçimde birleştirir.</p></div>
   <div class="layers">
     <div class="card"><span class="std">RFC 8439 · NIST SP 800-38D</span><h3>Veri şifreleme</h3><p>XChaCha20-Poly1305 ya da AES-256-GCM. Veri 64 KiB'lik parçalara bölünür; her parça ayrı ayrı doğrulanır.</p></div>
     <div class="card"><span class="std">RFC 7748 · FIPS 203</span><h3>Hibrit anahtar değişimi</h3><p>X25519 + ML-KEM-768. Veriyi açmak için ikisini birden kırmak gerekir; kuantum bilgisayarlara karşı da korur.</p></div>
@@ -273,14 +273,14 @@ footer { margin-top: 44px; color: var(--muted); font-size: 13px; }
 </section>
 
 <section>
-  <p class="note"><b>Dürüst durum notu.</b> Zırh 0.1 sürümündedir ve bağımsız bir güvenlik denetiminden geçmemiştir. Hiçbir şifreleme "kırılamaz" değildir; bu projenin iddiası, bilinen en iyi algoritmaları doğru biçimde birleştirmek ve bunu testlerle göstermektir. Hassas gerçek veriler için denetim şarttır.</p>
+  <p class="note"><b>Dürüst durum notu.</b> Mahfuz 0.1 sürümündedir ve bağımsız bir güvenlik denetiminden geçmemiştir. Hiçbir şifreleme "kırılamaz" değildir; bu projenin iddiası, bilinen en iyi algoritmaları doğru biçimde birleştirmek ve bunu testlerle göstermektir. Hassas gerçek veriler için denetim şarttır.</p>
 </section>
 
-<footer>Zırh · Rust + WebAssembly · tüm işlemler bu sayfada, yerel olarak çalışır.</footer>
+<footer>Mahfuz · Rust + WebAssembly · tüm işlemler bu sayfada, yerel olarak çalışır.</footer>
 </main>
 
 <script type="module">
-import init, * as zirh from './pkg/zirh_wasm.js';
+import init, * as mahfuz from './pkg/mahfuz_wasm.js';
 
 const $ = (id) => document.getElementById(id);
 const enc = new TextEncoder();
@@ -305,7 +305,7 @@ const COLORS = {
 };
 function fields(bytes, mode) {
   const f = [
-    ['magic', 'Sihir baytları "ZIRH"', 0, 4],
+    ['magic', 'Sihir baytları "MHFZ"', 0, 4],
     ['version', 'Biçim sürümü', 4, 5],
     ['mode', 'Mod (parola / açık anahtar)', 5, 6],
     ['cipher', 'Şifre kimliği', 6, 7],
@@ -342,8 +342,8 @@ const rand = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 function tryDecrypt(bytes, { wrong = false } = {}) {
   try {
     const out = state.usedMode === 'password'
-      ? zirh.decrypt_password(bytes, wrong ? state.usedPassword + '!' : state.usedPassword)
-      : zirh.decrypt_key(bytes, wrong ? state.decoy.secret : state.keys.secret);
+      ? mahfuz.decrypt_password(bytes, wrong ? state.usedPassword + '!' : state.usedPassword)
+      : mahfuz.decrypt_key(bytes, wrong ? state.decoy.secret : state.keys.secret);
     return { ok: true, out };
   } catch (e) {
     return { ok: false, error: e.message || String(e) };
@@ -368,8 +368,8 @@ function renderPipeline(active) {
 }
 
 function setKeys() {
-  state.keys = zirh.keygen();
-  state.decoy = zirh.keygen();
+  state.keys = mahfuz.keygen();
+  state.decoy = mahfuz.keygen();
   $('pub').textContent = short(state.keys.public);
   $('sec').textContent = short(state.keys.secret);
 }
@@ -385,10 +385,10 @@ async function encrypt() {
     if (state.mode === 'password') {
       const password = $('password').value;
       if (!password) throw new Error('parola boş olamaz');
-      sealed = zirh.encrypt_password(plain, password, state.cipher, 'min');
+      sealed = mahfuz.encrypt_password(plain, password, state.cipher, 'min');
       state.usedPassword = password;
     } else {
-      sealed = zirh.encrypt_for(plain, state.keys.public, state.cipher);
+      sealed = mahfuz.encrypt_for(plain, state.keys.public, state.cipher);
     }
     const ms = performance.now() - t0;
     state.usedMode = state.mode;
@@ -635,13 +635,13 @@ async function bench() {
   button.disabled = true; button.textContent = 'Ölçülüyor…';
   await nextFrame();
   const data = new Uint8Array(8 << 20);
-  const key = zirh.keygen().public;
+  const key = mahfuz.keygen().public;
   const result = {};
   for (const cipher of ['xchacha', 'aes']) {
     let best = Infinity;
     for (let i = 0; i < 3; i++) {
       const t0 = performance.now();
-      zirh.encrypt_for(data, key, cipher);
+      mahfuz.encrypt_for(data, key, cipher);
       best = Math.min(best, performance.now() - t0);
       await nextFrame();
     }
@@ -669,7 +669,7 @@ $('btn-encrypt').addEventListener('click', encrypt);
 $('btn-bench').addEventListener('click', bench);
 $('btn-download').addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob([state.sealed], { type: 'application/octet-stream' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: 'mesaj.zirh' });
+  const a = Object.assign(document.createElement('a'), { href: url, download: 'mesaj.mahfuz' });
   a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
@@ -679,7 +679,7 @@ try {
   await init();
   $('chip-wasm').classList.add('live');
   $('chip-wasm').querySelector('b').textContent = 'çalışıyor';
-  $('chip-version').textContent = zirh.version();
+  $('chip-version').textContent = mahfuz.version();
   setKeys();
   $('btn-encrypt').disabled = false;
   $('btn-bench').disabled = false;

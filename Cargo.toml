@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/zirh", "crates/zirh-cli", "crates/zirh-wasm"]
+members = ["crates/mahfuz", "crates/mahfuz-cli", "crates/mahfuz-wasm"]
 
 [profile.release]
 opt-level = 3

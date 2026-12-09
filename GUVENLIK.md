@@ -1,4 +1,4 @@
-# Zırh v1: tasarım ve tehdit modeli
+# Mahfuz v1: tasarım ve tehdit modeli
 
 ## Hedefler
 
@@ -26,7 +26,7 @@ sunabilen bir saldırgana karşı:
 ## Dosya biçimi
 
 ```text
-sihir "ZIRH" (4) | sürüm 0x01 | mod | şifre | ayrılmış 0x00 | dosya tuzu (32)
+sihir "MHFZ" (4) | sürüm 0x01 | mod | şifre | ayrılmış 0x00 | dosya tuzu (32)
 mod 0x01 parola : m_cost (4) | t_cost (4) | p_cost (4) | Argon2 tuzu (16)
 mod 0x02 hibrit : tek kullanımlık X25519 açık anahtarı (32) | ML-KEM-768 şifreli metni (1088)
 ardından        : 64 KiB düz metin + 16 bayt etiketten oluşan AEAD parçaları
@@ -40,8 +40,8 @@ Tam sayılar big-endian'dır. Şifre: `0x01` XChaCha20-Poly1305, `0x02` AES-256-
 parola modu : sır = Argon2id(parola, tuz, m, t, p) -> 32 bayt
 hibrit mod  : sır = ML-KEM-768 paylaşılan sırrı (32) || X25519 paylaşılan sırrı (32)
 
-döküm   = SHA-256("zirh/v1/transcript" || başlık || [alıcı açık anahtarı])
-anahtar = HKDF-SHA-256(tuz = dosya tuzu, ikm = sır, info = "zirh/v1/payload-key" || döküm)
+döküm   = SHA-256("mahfuz/v1/transcript" || başlık || [alıcı açık anahtarı])
+anahtar = HKDF-SHA-256(tuz = dosya tuzu, ikm = sır, info = "mahfuz/v1/payload-key" || döküm)
 ```
 
 - Başlığın tamamı anahtara bağlıdır: şifre kimliği, Argon2 maliyeti ya da

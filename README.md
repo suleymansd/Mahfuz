@@ -1,11 +1,11 @@
-# Zırh
+# Mahfuz
 
 Denetlenmiş, standart kriptografik ilkeller üzerine kurulu; kuantum sonrası
 hibrit, yanlış kullanılması zor bir şifreleme kütüphanesi ve komut satırı aracı.
 
 > **Durum: 0.1, bağımsız güvenlik denetiminden geçmedi.** Gerçek, hassas
 > veriler için kullanılmadan önce bağımsız bir kriptografi denetimi gerekir.
-> Hiçbir şifreleme "kırılamaz" ya da "%100 güvenli" değildir; Zırh'ın iddiası,
+> Hiçbir şifreleme "kırılamaz" ya da "%100 güvenli" değildir; Mahfuz'un iddiası,
 > bilinen en iyi algoritmaları doğru biçimde birleştirmektir.
 
 ## Ne kullanıyor
@@ -17,7 +17,7 @@ hibrit, yanlış kullanılması zor bir şifreleme kütüphanesi ve komut satır
 | Paroladan anahtar | Argon2id | RFC 9106 |
 | Anahtar türetme | HKDF-SHA-256 | RFC 5869 |
 
-Zırh kendi şifre algoritmasını icat etmez. Özgün olan kısım; dosya biçimi,
+Mahfuz kendi şifre algoritmasını icat etmez. Özgün olan kısım; dosya biçimi,
 anahtar çizelgesi, API ve araçlardır. Tasarım ayrıntıları ve tehdit modeli:
 [GUVENLIK.md](GUVENLIK.md).
 
@@ -40,41 +40,41 @@ adresinde yayımlanır.
 ## Komut satırı
 
 ```sh
-cargo build --release          # ikili: target/release/zirh
+cargo build --release          # ikili: target/release/mahfuz
 
-zirh keygen --out ali          # ali.key (gizli) + ali.pub (açık)
-zirh encrypt rapor.pdf -r ali.pub      # -> rapor.pdf.zirh
-zirh decrypt rapor.pdf.zirh -k ali.key # -> rapor.pdf
+mahfuz keygen --out ali          # ali.key (gizli) + ali.pub (açık)
+mahfuz encrypt rapor.pdf -r ali.pub      # -> rapor.pdf.mahfuz
+mahfuz decrypt rapor.pdf.mahfuz -k ali.key # -> rapor.pdf
 
-zirh encrypt rapor.pdf         # parola sorar
-zirh decrypt rapor.pdf.zirh    # parola sorar
+mahfuz encrypt rapor.pdf         # parola sorar
+mahfuz decrypt rapor.pdf.mahfuz    # parola sorar
 ```
 
 Seçenekler: `--cipher xchacha|aes`, `--cost min|recommended|sensitive`,
-`--out`, `--force`. Betiklerde parola `ZIRH_PASSWORD` ortam değişkeniyle
+`--out`, `--force`. Betiklerde parola `MAHFUZ_PASSWORD` ortam değişkeniyle
 verilebilir.
 
 ## Kütüphane (Rust)
 
 ```rust
 // Parola ile
-let sifreli = zirh::encrypt_with_password(b"gizli mesaj", b"dogru at pil zimba")?;
-let acik = zirh::decrypt_with_password(&sifreli, b"dogru at pil zimba")?;
+let sifreli = mahfuz::encrypt_with_password(b"gizli mesaj", b"dogru at pil zimba")?;
+let acik = mahfuz::decrypt_with_password(&sifreli, b"dogru at pil zimba")?;
 
 // Açık anahtar ile (X25519 + ML-KEM-768)
-let gizli_anahtar = zirh::SecretKey::generate()?;
-let sifreli = zirh::encrypt_for(b"gizli mesaj", gizli_anahtar.public_key())?;
-let acik = zirh::decrypt_with_key(&sifreli, &gizli_anahtar)?;
+let gizli_anahtar = mahfuz::SecretKey::generate()?;
+let sifreli = mahfuz::encrypt_for(b"gizli mesaj", gizli_anahtar.public_key())?;
+let acik = mahfuz::decrypt_with_key(&sifreli, &gizli_anahtar)?;
 
 // Büyük dosyalar: sabit bellekle akış
-zirh::encrypt_stream(zirh::Lock::Recipient(&acik_anahtar), girdi, cikti, &Default::default())?;
+mahfuz::encrypt_stream(mahfuz::Lock::Recipient(&acik_anahtar), girdi, cikti, &Default::default())?;
 ```
 
 ## Testler
 
 ```sh
 cargo test --workspace     # tüm testler
-cargo bench -p zirh        # hız ölçümü
+cargo bench -p mahfuz        # hız ölçümü
 ```
 
 | Test dosyası | Ne doğrular |
@@ -83,7 +83,7 @@ cargo bench -p zirh        # hız ölçümü
 | `tests/tamper.rs` | Her tek bit değişikliği, her kesme noktası, parça sırası/çoğaltma/silme, dosyalar arası parça taşıma, şifre düşürme |
 | `tests/properties.rs` | Rastgele üretilmiş binlerce girdide gidiş-dönüş, değişiklik reddi, çöp girdide çökmeme |
 | `tests/kat.rs` | RFC 5869, RFC 7748 ve GCM belirtimi vektörleri; biçim kararlılığı için altın dosyalar |
-| `zirh-cli/tests/cli.rs` | İkili uçtan uca; bozuk dosyada yarım çıktı kalmaması; üzerine yazmama |
+| `mahfuz-cli/tests/cli.rs` | İkili uçtan uca; bozuk dosyada yarım çıktı kalmaması; üzerine yazmama |
 
 ## Hız
 
