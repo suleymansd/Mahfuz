@@ -2,6 +2,11 @@
 name = "mahfuz"
 version = "0.1.0"
 edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/suleymansd/Mahfuz"
+readme = "../../README.md"
+keywords = ["encryption", "post-quantum", "ml-kem", "aead", "cryptography"]
+categories = ["cryptography"]
 description = "Denetlenmiş ilkeller üzerine kurulu, kuantum sonrası hibrit, yanlış kullanımı zor şifreleme kütüphanesi"
 
 [dependencies]
