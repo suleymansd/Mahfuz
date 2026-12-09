@@ -1,0 +1,111 @@
+# Zırh
+
+Denetlenmiş, standart kriptografik ilkeller üzerine kurulu; kuantum sonrası
+hibrit, yanlış kullanılması zor bir şifreleme kütüphanesi ve komut satırı aracı.
+
+> **Durum: 0.1, bağımsız güvenlik denetiminden geçmedi.** Gerçek, hassas
+> veriler için kullanılmadan önce bağımsız bir kriptografi denetimi gerekir.
+> Hiçbir şifreleme "kırılamaz" ya da "%100 güvenli" değildir; Zırh'ın iddiası,
+> bilinen en iyi algoritmaları doğru biçimde birleştirmektir.
+
+## Ne kullanıyor
+
+| Katman | Algoritma | Standart |
+|---|---|---|
+| Veri şifreleme | XChaCha20-Poly1305 (varsayılan) veya AES-256-GCM | RFC 8439, NIST SP 800-38D |
+| Anahtar değişimi | X25519 + ML-KEM-768 hibrit | RFC 7748, FIPS 203 |
+| Paroladan anahtar | Argon2id | RFC 9106 |
+| Anahtar türetme | HKDF-SHA-256 | RFC 5869 |
+
+Zırh kendi şifre algoritmasını icat etmez. Özgün olan kısım; dosya biçimi,
+anahtar çizelgesi, API ve araçlardır. Tasarım ayrıntıları ve tehdit modeli:
+[GUVENLIK.md](GUVENLIK.md).
+
+## Canlı panel
+
+`docs/` klasöründe, kütüphanenin WebAssembly derlemesini tarayıcıda çalıştıran
+etkileşimli bir panel var: mesaj şifreleme, şifreli dosyanın bayt bayt
+anatomisi, kurcalama laboratuvarı (bit çevir, kes, ekle, yanlış anahtar) ve hız
+ölçümü. Tüm işlemler tarayıcıda yapılır; sunucuya veri gitmez.
+
+```sh
+./scripts/panel.sh          # http://localhost:8000 adresinde açar
+./scripts/panel.sh --build  # önce WebAssembly modülünü yeniden derler
+```
+
+GitHub'da yayımlamak için: depo ayarlarında **Settings → Pages → Deploy from a
+branch → `main` / `docs`** seçin; panel `https://<kullanıcı>.github.io/<depo>/`
+adresinde yayımlanır.
+
+## Komut satırı
+
+```sh
+cargo build --release          # ikili: target/release/zirh
+
+zirh keygen --out ali          # ali.key (gizli) + ali.pub (açık)
+zirh encrypt rapor.pdf -r ali.pub      # -> rapor.pdf.zirh
+zirh decrypt rapor.pdf.zirh -k ali.key # -> rapor.pdf
+
+zirh encrypt rapor.pdf         # parola sorar
+zirh decrypt rapor.pdf.zirh    # parola sorar
+```
+
+Seçenekler: `--cipher xchacha|aes`, `--cost min|recommended|sensitive`,
+`--out`, `--force`. Betiklerde parola `ZIRH_PASSWORD` ortam değişkeniyle
+verilebilir.
+
+## Kütüphane (Rust)
+
+```rust
+// Parola ile
+let sifreli = zirh::encrypt_with_password(b"gizli mesaj", b"dogru at pil zimba")?;
+let acik = zirh::decrypt_with_password(&sifreli, b"dogru at pil zimba")?;
+
+// Açık anahtar ile (X25519 + ML-KEM-768)
+let gizli_anahtar = zirh::SecretKey::generate()?;
+let sifreli = zirh::encrypt_for(b"gizli mesaj", gizli_anahtar.public_key())?;
+let acik = zirh::decrypt_with_key(&sifreli, &gizli_anahtar)?;
+
+// Büyük dosyalar: sabit bellekle akış
+zirh::encrypt_stream(zirh::Lock::Recipient(&acik_anahtar), girdi, cikti, &Default::default())?;
+```
+
+## Testler
+
+```sh
+cargo test --workspace     # tüm testler
+cargo bench -p zirh        # hız ölçümü
+```
+
+| Test dosyası | Ne doğrular |
+|---|---|
+| `tests/roundtrip.rs` | Parça sınırlarındaki tüm boyutlar, iki şifre, iki mod; yanlış parola/anahtar; anahtar kodlama |
+| `tests/tamper.rs` | Her tek bit değişikliği, her kesme noktası, parça sırası/çoğaltma/silme, dosyalar arası parça taşıma, şifre düşürme |
+| `tests/properties.rs` | Rastgele üretilmiş binlerce girdide gidiş-dönüş, değişiklik reddi, çöp girdide çökmeme |
+| `tests/kat.rs` | RFC 5869, RFC 7748 ve GCM belirtimi vektörleri; biçim kararlılığı için altın dosyalar |
+| `zirh-cli/tests/cli.rs` | İkili uçtan uca; bozuk dosyada yarım çıktı kalmaması; üzerine yazmama |
+
+## Hız
+
+Apple Silicon (arm64), tek çekirdek, `cargo bench` ile ölçüldü:
+
+| İşlem | Sonuç |
+|---|---|
+| AES-256-GCM, 16 MiB | ~4,9 GiB/s |
+| XChaCha20-Poly1305, 16 MiB | ~1,0 GiB/s |
+| Anahtar çifti üretme | ~26 µs |
+| Hibrit kapsülleme / açma | ~33 µs / ~28 µs |
+| Argon2id önerilen (64 MiB, 3 tur) | ~70 ms |
+
+Rakamlar donanıma göre değişir; AES donanım hızlandırması olmayan işlemcilerde
+XChaCha20-Poly1305 daha hızlıdır.
+
+## Yol haritası
+
+1. Bağımsız kriptografi denetimi (ticari kullanımdan önce şart).
+2. `cargo-fuzz` ile sürekli fuzzing; yan kanal (sabit zaman) incelemesi.
+3. Gönderen doğrulaması: Ed25519 + ML-DSA hibrit imza.
+4. Birden çok alıcı; anahtar dosyasını parolayla koruma.
+5. Diğer diller için bağlayıcılar (Python, JavaScript/WASM, Swift, Kotlin).
+6. Lisans seçimi (henüz belirlenmedi) ve kurumsal katman: anahtar yönetimi,
+   donanım anahtarı (HSM/Secure Enclave) desteği.

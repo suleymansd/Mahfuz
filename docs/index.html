@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zırh: canlı şifreleme paneli</title>
+<meta name="description" content="Zırh şifreleme kütüphanesinin tarayıcıda çalışan canlı paneli: şifrele, dosya yapısını incele, kurcalamayı dene.">
+<style>
+:root {
+  color-scheme: dark light;
+  --bg: #0e1013; --panel: #15181d; --panel-2: #1b1f26; --line: #272c35;
+  --text: #e7e9ec; --muted: #8b93a1; --accent: #e8b04a; --accent-ink: #17120a;
+  --ok: #4cc38a; --bad: #f2555a;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --tint: 26%;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f5f3ee; --panel: #ffffff; --panel-2: #f0ede6; --line: #dcd8ce;
+    --text: #1c1e22; --muted: #646a74; --accent: #9a6200; --accent-ink: #ffffff;
+    --ok: #18794e; --bad: #c62f35; --tint: 34%;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 var(--sans); }
+main { max-width: 1120px; margin: 0 auto; padding: 0 20px 80px; }
+h1, h2, h3 { line-height: 1.2; margin: 0; text-wrap: balance; }
+h2 { font-size: 20px; letter-spacing: -0.01em; }
+p { margin: 0; }
+button, input, textarea, select { font: inherit; color: inherit; }
+.mono { font-family: var(--mono); }
+.muted { color: var(--muted); }
+
+header.top { padding: 44px 0 28px; display: grid; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand svg { width: 34px; height: 34px; flex: none; }
+.brand h1 { font-size: 30px; letter-spacing: -0.02em; }
+.lede { max-width: 64ch; color: var(--muted); font-size: 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: 12px var(--mono); padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: var(--panel); }
+.chip b { color: var(--text); font-weight: 600; }
+.chip.live b { color: var(--ok); }
+.chip.dead b { color: var(--bad); }
+
+section { margin-top: 34px; }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.head p { color: var(--muted); max-width: 70ch; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 820px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+
+label.f { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+textarea, input[type=text], input[type=password] {
+  width: 100%; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; color: var(--text);
+}
+textarea { min-height: 96px; resize: vertical; }
+textarea:focus, input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel-2); }
+.seg button { border: 0; background: none; padding: 7px 12px; cursor: pointer; color: var(--muted); font-size: 13px; }
+.seg button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.stack { display: grid; gap: 14px; align-content: start; }
+.btn { border: 1px solid var(--line); background: var(--panel-2); border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: 14px; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 650; }
+.btn:disabled { opacity: .5; cursor: default; }
+.keybox { font: 12px var(--mono); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; overflow-wrap: anywhere; color: var(--muted); }
+.keybox b { color: var(--text); font-weight: 600; }
+
+.pipeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; counter-reset: step; }
+@media (max-width: 520px) { .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.step { counter-increment: step; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; min-width: 0; opacity: .45; transition: opacity .25s, border-color .25s; }
+.step.on { opacity: 1; border-color: var(--accent); }
+.step small { display: block; color: var(--muted); font: 11px var(--mono); }
+.step strong { font-size: 13px; display: block; overflow-wrap: anywhere; }
+.step::before { content: counter(step); font: 600 11px var(--mono); color: var(--accent); }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 520px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stat { background: var(--panel-2); border-radius: 8px; padding: 10px 12px; }
+.stat small { color: var(--muted); font-size: 12px; display: block; }
+.stat b { font: 600 18px var(--mono); font-variant-numeric: tabular-nums; }
+
+.bar { display: flex; height: 34px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+.bar div { min-width: 6px; background: var(--c); cursor: pointer; transition: filter .15s, opacity .15s; }
+.bar.dim div:not(.hot) { opacity: .25; }
+.legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 6px 14px; margin-top: 12px; }
+.legend button { display: grid; grid-template-columns: 12px 1fr auto; gap: 8px; align-items: center; text-align: left; background: none; border: 0; padding: 3px 4px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.legend button:hover, .legend button.hot { background: var(--panel-2); }
+.legend i { width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
+.legend span.sz { font: 12px var(--mono); color: var(--muted); white-space: nowrap; }
+
+.hex { font: 12.5px/1.75 var(--mono); max-height: 330px; overflow: auto; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-top: 14px; }
+.hex .line { display: flex; gap: 14px; white-space: nowrap; }
+.hex .off { color: var(--muted); user-select: none; flex: none; width: 7ch; }
+.hex .bytes { display: flex; gap: 0; }
+.hex .b { padding: 0 3px; cursor: pointer; background: color-mix(in srgb, var(--c) var(--tint), transparent); }
+.hex .b:nth-child(8) { margin-right: 8px; }
+.hex .b:hover { outline: 1px solid var(--text); }
+.hex.dim .b:not(.hot) { background: none; color: var(--muted); }
+.hex .b.changed { background: var(--bad); color: #fff; font-weight: 700; }
+.hex .gap { color: var(--muted); padding: 2px 0; }
+
+.verdict { border-radius: 10px; padding: 14px 16px; border: 1px solid var(--line); background: var(--panel-2); display: grid; gap: 4px; }
+.verdict.ok { border-color: var(--ok); }
+.verdict.bad { border-color: var(--bad); }
+.verdict strong { font-size: 16px; }
+.verdict.ok strong { color: var(--ok); }
+.verdict.bad strong { color: var(--bad); }
+.tally { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.log { font: 12px/1.6 var(--mono); color: var(--muted); max-height: 132px; overflow: auto; margin: 0; padding: 0; list-style: none; }
+.log li::before { content: "✕ "; color: var(--bad); }
+.log li.pass::before { content: "✓ "; color: var(--ok); }
+
+.speed { display: grid; gap: 10px; }
+.speed .r { display: grid; grid-template-columns: 190px 1fr 96px; gap: 10px; align-items: center; font-size: 13px; }
+@media (max-width: 600px) { .speed .r { grid-template-columns: 1fr; gap: 2px; } }
+.speed .track { height: 14px; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
+.speed .fill { height: 100%; background: var(--accent); border-radius: 4px; width: 0; transition: width .5s; }
+.speed .fill.native { background: var(--muted); }
+.speed .v { font: 13px var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
+
+.layers { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.layers .card h3 { font-size: 15px; margin-bottom: 4px; }
+.layers .card .std { font: 11px var(--mono); color: var(--accent); }
+.layers .card p { color: var(--muted); font-size: 13.5px; margin-top: 6px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 12px; }
+td.n { font-family: var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
+.note { border-left: 3px solid var(--accent); background: var(--panel); padding: 12px 16px; border-radius: 0 8px 8px 0; color: var(--muted); }
+.note b { color: var(--text); }
+footer { margin-top: 44px; color: var(--muted); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<main>
+
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 6.5v8.6c0 7.1 4.8 12.4 12 14.9 7.2-2.5 12-7.8 12-14.9V6.5L16 2Z" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round"/><path d="M11 11h10l-8 10h8" fill="none" stroke="var(--text)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1>Zırh</h1>
+  </div>
+  <p class="lede">Kuantum sonrası hibrit şifreleme kütüphanesinin canlı paneli. Aşağıdaki her şey, Rust ile yazılmış gerçek kütüphanenin WebAssembly derlemesiyle <b>tarayıcınızda</b> çalışır; hiçbir veri sunucuya gönderilmez.</p>
+  <div class="chips">
+    <span class="chip" id="chip-wasm">motor <b>yükleniyor…</b></span>
+    <span class="chip">sürüm <b id="chip-version">–</b></span>
+    <span class="chip">biçim <b>v1</b></span>
+    <span class="chip">test <b>40 / 40</b></span>
+    <span class="chip">unsafe kod <b>0</b></span>
+  </div>
+</header>
+
+<section id="deneme">
+  <div class="head"><h2>1 · Şifrele</h2><p>Bir mesaj yazın, kilit türünü seçin ve şifreleyin.</p></div>
+  <div class="grid2">
+    <div class="card stack">
+      <div class="row">
+        <div class="seg" role="group" aria-label="Kilit türü">
+          <button type="button" data-mode="hybrid" aria-pressed="true">Açık anahtar</button>
+          <button type="button" data-mode="password" aria-pressed="false">Parola</button>
+        </div>
+        <div class="seg" role="group" aria-label="Şifre algoritması">
+          <button type="button" data-cipher="xchacha" aria-pressed="true">XChaCha20-Poly1305</button>
+          <button type="button" data-cipher="aes" aria-pressed="false">AES-256-GCM</button>
+        </div>
+      </div>
+      <label class="f">Mesaj
+        <textarea id="message" spellcheck="false">Yarın saat 09:00'da kasanın şifresi değişecek. Yeni şifre: 4-8-15-16-23-42.</textarea>
+      </label>
+      <div id="pane-password" hidden>
+        <label class="f">Parola
+          <input type="text" id="password" value="dogru at pil zimba" autocomplete="off" spellcheck="false">
+        </label>
+        <p class="muted" style="font-size:12.5px;margin-top:6px">Panelde Argon2id en düşük maliyetle (19 MiB, 2 tur) çalışır ki denemeler hızlı olsun; kütüphanenin varsayılanı 64 MiB, 3 turdur.</p>
+      </div>
+      <div id="pane-hybrid" class="stack">
+        <div class="keybox"><b>açık anahtar</b> <span id="pub">–</span></div>
+        <div class="keybox"><b>gizli anahtar</b> <span id="sec">–</span></div>
+        <div><button type="button" class="btn" id="btn-keygen">Yeni anahtar çifti üret</button></div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn primary" id="btn-encrypt" disabled>Şifrele</button>
+        <button type="button" class="btn" id="btn-download" disabled>.zirh dosyasını indir</button>
+      </div>
+    </div>
+
+    <div class="card stack">
+      <div class="pipeline" id="pipeline"></div>
+      <div class="stats">
+        <div class="stat"><small>düz metin</small><b id="st-plain">–</b></div>
+        <div class="stat"><small>şifreli</small><b id="st-sealed">–</b></div>
+        <div class="stat"><small>ek yük</small><b id="st-over">–</b></div>
+        <div class="stat"><small>süre</small><b id="st-time">–</b></div>
+      </div>
+      <p class="muted" style="font-size:13px" id="st-note">Aynı mesajı tekrar şifreleyin: her seferinde tamamen farklı bir çıktı oluşur, çünkü her dosya kendi rastgele tuzu ve anahtarıyla şifrelenir.</p>
+    </div>
+  </div>
+</section>
+
+<section id="anatomi">
+  <div class="head"><h2>2 · Dosyanın anatomisi</h2><p>Şifreli dosyanın her baytı bir alana aittir. Bir alanın üzerine gelin; baytları aşağıda vurgulanır.</p></div>
+  <div class="card">
+    <div class="bar" id="bar"></div>
+    <div class="legend" id="legend"></div>
+    <div class="hex" id="hex" aria-label="Şifreli dosyanın onaltılık dökümü"></div>
+  </div>
+</section>
+
+<section id="kurcalama">
+  <div class="head"><h2>3 · Kurcalama laboratuvarı</h2><p>Saldırgan rolüne geçin. Yukarıdaki dökümde herhangi bir bayta tıklayın ya da aşağıdaki saldırılardan birini deneyin; kütüphane değiştirilmiş veriyi açmayı reddeder.</p></div>
+  <div class="grid2">
+    <div class="card stack">
+      <div class="row">
+        <button type="button" class="btn" data-attack="flip">Rastgele bir bit çevir</button>
+        <button type="button" class="btn" data-attack="truncate">Sondan kes</button>
+        <button type="button" class="btn" data-attack="append">Sona bayt ekle</button>
+        <button type="button" class="btn" data-attack="swap">Şifre türünü değiştir</button>
+        <button type="button" class="btn" data-attack="wrongkey">Yanlış anahtar dene</button>
+      </div>
+      <div class="row">
+        <button type="button" class="btn" data-attack="storm">100 rastgele saldırı</button>
+        <button type="button" class="btn" id="btn-reset">Özgün dosyaya dön</button>
+      </div>
+      <div class="verdict" id="verdict"><strong>Henüz deneme yok</strong><span class="muted">Önce bir mesaj şifreleyin.</span></div>
+    </div>
+    <div class="card stack">
+      <div class="tally">
+        <div class="stat"><small>saldırı</small><b id="t-total">0</b></div>
+        <div class="stat"><small>reddedildi</small><b id="t-rejected" style="color:var(--ok)">0</b></div>
+        <div class="stat"><small>kabul edildi</small><b id="t-accepted">0</b></div>
+      </div>
+      <ul class="log" id="log" aria-live="polite"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="hiz">
+  <div class="head"><h2>4 · Hız</h2><p>Tarayıcınızda 8 MiB veri şifrelenir. Yerel (derlenmiş) sürüm karşılaştırma için altta verilmiştir.</p></div>
+  <div class="card stack">
+    <div><button type="button" class="btn primary" id="btn-bench" disabled>Bu tarayıcıda ölç</button></div>
+    <div class="speed" id="speed"></div>
+    <p class="muted" style="font-size:12.5px">Yerel ölçümler: Apple Silicon (arm64), tek çekirdek, <span class="mono">cargo bench</span>, 16 MiB veri. Tarayıcıda WebAssembly AES donanım komutlarını kullanamadığı için AES orada yavaştır; yerel derlemede en hızlısıdır.</p>
+  </div>
+</section>
+
+<section id="katmanlar">
+  <div class="head"><h2>Hangi algoritmalar</h2><p>Zırh kendi şifresini icat etmez; yıllarca incelenmiş standart algoritmaları güvenli biçimde birleştirir.</p></div>
+  <div class="layers">
+    <div class="card"><span class="std">RFC 8439 · NIST SP 800-38D</span><h3>Veri şifreleme</h3><p>XChaCha20-Poly1305 ya da AES-256-GCM. Veri 64 KiB'lik parçalara bölünür; her parça ayrı ayrı doğrulanır.</p></div>
+    <div class="card"><span class="std">RFC 7748 · FIPS 203</span><h3>Hibrit anahtar değişimi</h3><p>X25519 + ML-KEM-768. Veriyi açmak için ikisini birden kırmak gerekir; kuantum bilgisayarlara karşı da korur.</p></div>
+    <div class="card"><span class="std">RFC 9106</span><h3>Paroladan anahtar</h3><p>Argon2id. Her parola tahmini onlarca megabayt bellek ve işlemci zamanı gerektirir.</p></div>
+    <div class="card"><span class="std">RFC 5869</span><h3>Anahtar türetme</h3><p>HKDF-SHA-256. Başlığın tamamı anahtara bağlanır; başlıktaki tek bit değişse anahtar değişir.</p></div>
+  </div>
+</section>
+
+<section id="testler">
+  <div class="head"><h2>Test kapsamı</h2><p><span class="mono">cargo test --workspace</span> ile çalışan otomatik testler.</p></div>
+  <div class="card" style="padding:6px 8px">
+    <table>
+      <thead><tr><th>Grup</th><th>Ne doğrular</th><th style="text-align:right">Test</th></tr></thead>
+      <tbody>
+        <tr><td>Gidiş-dönüş</td><td>Parça sınırlarındaki tüm boyutlar, iki şifre, iki mod; yanlış parola ve anahtar; anahtar kodlama</td><td class="n">14</td></tr>
+        <tr><td>Kurcalama</td><td>Her tek bit değişikliği, her kesme noktası, parça sırası, çoğaltma, silme, dosyalar arası taşıma</td><td class="n">10</td></tr>
+        <tr><td>Özellik tabanlı</td><td>Rastgele üretilmiş binlerce girdide gidiş-dönüş, değişiklik reddi, çöp girdide çökmeme</td><td class="n">7</td></tr>
+        <tr><td>Bilinen cevap</td><td>RFC 5869, RFC 7748 ve GCM belirtimi vektörleri; biçim kararlılığı için altın dosyalar</td><td class="n">5</td></tr>
+        <tr><td>Komut satırı</td><td>Uçtan uca; bozuk dosyada yarım çıktı kalmaması; üzerine yazmama</td><td class="n">4</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <p class="note"><b>Dürüst durum notu.</b> Zırh 0.1 sürümündedir ve bağımsız bir güvenlik denetiminden geçmemiştir. Hiçbir şifreleme "kırılamaz" değildir; bu projenin iddiası, bilinen en iyi algoritmaları doğru biçimde birleştirmek ve bunu testlerle göstermektir. Hassas gerçek veriler için denetim şarttır.</p>
+</section>
+
+<footer>Zırh · Rust + WebAssembly · tüm işlemler bu sayfada, yerel olarak çalışır.</footer>
+</main>
+
+<script type="module">
+import init, * as zirh from './pkg/zirh_wasm.js';
+
+const $ = (id) => document.getElementById(id);
+const enc = new TextEncoder();
+const dec = new TextDecoder('utf-8', { fatal: true });
+const CHUNK = 65536, TAG = 16;
+const NATIVE = { xchacha: 1042, aes: 5014 }; // MiB/s, cargo bench
+
+const state = {
+  mode: 'hybrid', cipher: 'xchacha',
+  keys: null, decoy: null,
+  sealed: null,      // özgün şifreli dosya
+  working: null,     // saldırganın değiştirdiği kopya
+  usedMode: null, usedPassword: null,
+  tally: { total: 0, rejected: 0, accepted: 0 },
+};
+
+// ---- biçim: alan tanımları ---------------------------------------------
+const COLORS = {
+  magic: '#e8963a', version: '#c084fc', mode: '#f472b6', cipher: '#fb923c', reserved: '#94a3b8',
+  salt: '#38bdf8', cost: '#a3e635', asalt: '#2dd4bf', x25519: '#2dd4bf', mlkem: '#818cf8',
+  body: '#64748b', tag: '#fde047',
+};
+function fields(bytes, mode) {
+  const f = [
+    ['magic', 'Sihir baytları "ZIRH"', 0, 4],
+    ['version', 'Biçim sürümü', 4, 5],
+    ['mode', 'Mod (parola / açık anahtar)', 5, 6],
+    ['cipher', 'Şifre kimliği', 6, 7],
+    ['reserved', 'Ayrılmış', 7, 8],
+    ['salt', 'Dosya tuzu (rastgele)', 8, 40],
+  ];
+  let at = 40;
+  if (mode === 'password') {
+    f.push(['cost', 'Argon2id maliyeti (bellek, tur, şerit)', 40, 52], ['asalt', 'Argon2id tuzu', 52, 68]);
+    at = 68;
+  } else {
+    f.push(['x25519', 'Tek kullanımlık X25519 açık anahtarı', 40, 72], ['mlkem', 'ML-KEM-768 kapsülü', 72, 1160]);
+    at = 1160;
+  }
+  let n = 1;
+  while (at < bytes.length) {
+    const end = Math.min(at + CHUNK + TAG, bytes.length);
+    const split = Math.max(at, end - TAG);
+    if (split > at) f.push(['body', `Parça ${n}: şifreli veri`, at, split]);
+    f.push(['tag', `Parça ${n}: doğrulama etiketi`, split, end]);
+    at = end; n++;
+  }
+  return f.map(([key, label, from, to], index) => ({ key, label, from, to, index }));
+}
+
+// ---- yardımcılar ----------------------------------------------------------
+const fmtBytes = (n) => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KiB` : `${(n / 1048576).toFixed(1)} MiB`;
+const fmtMs = (ms) => ms < 10 ? `${ms.toFixed(1)} ms` : `${Math.round(ms)} ms`;
+const hex2 = (b) => b.toString(16).padStart(2, '0');
+const short = (s) => s.length > 64 ? `${s.slice(0, 44)}…${s.slice(-12)} (${s.length} karakter)` : s;
+const nextFrame = () => new Promise((r) => setTimeout(r, 30));
+const rand = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+
+function tryDecrypt(bytes, { wrong = false } = {}) {
+  try {
+    const out = state.usedMode === 'password'
+      ? zirh.decrypt_password(bytes, wrong ? state.usedPassword + '!' : state.usedPassword)
+      : zirh.decrypt_key(bytes, wrong ? state.decoy.secret : state.keys.secret);
+    return { ok: true, out };
+  } catch (e) {
+    return { ok: false, error: e.message || String(e) };
+  }
+}
+
+// ---- 1: şifrele ------------------------------------------------------------
+function renderPipeline(active) {
+  const steps = state.mode === 'password'
+    ? [['Parola', 'girdi'], ['Argon2id', '19 MiB · 2 tur'], ['HKDF-SHA-256', 'başlık bağlanır'], [state.cipher === 'aes' ? 'AES-256-GCM' : 'XChaCha20-Poly1305', '64 KiB parçalar']]
+    : [['Açık anahtar', 'girdi'], ['X25519 + ML-KEM-768', 'hibrit kapsül'], ['HKDF-SHA-256', 'başlık bağlanır'], [state.cipher === 'aes' ? 'AES-256-GCM' : 'XChaCha20-Poly1305', '64 KiB parçalar']];
+  const root = $('pipeline');
+  root.replaceChildren();
+  steps.forEach(([name, sub], i) => {
+    const d = document.createElement('div');
+    d.className = 'step' + (active ? ' on' : '');
+    if (active) d.style.transitionDelay = `${i * 90}ms`;
+    const s = document.createElement('strong'); s.textContent = name;
+    const m = document.createElement('small'); m.textContent = sub;
+    d.append(s, m); root.append(d);
+  });
+}
+
+function setKeys() {
+  state.keys = zirh.keygen();
+  state.decoy = zirh.keygen();
+  $('pub').textContent = short(state.keys.public);
+  $('sec').textContent = short(state.keys.secret);
+}
+
+async function encrypt() {
+  const plain = enc.encode($('message').value);
+  renderPipeline(false);
+  $('btn-encrypt').disabled = true;
+  await nextFrame();
+  try {
+    const t0 = performance.now();
+    let sealed;
+    if (state.mode === 'password') {
+      const password = $('password').value;
+      if (!password) throw new Error('parola boş olamaz');
+      sealed = zirh.encrypt_password(plain, password, state.cipher, 'min');
+      state.usedPassword = password;
+    } else {
+      sealed = zirh.encrypt_for(plain, state.keys.public, state.cipher);
+    }
+    const ms = performance.now() - t0;
+    state.usedMode = state.mode;
+    state.sealed = sealed;
+    state.working = sealed.slice();
+    $('st-plain').textContent = fmtBytes(plain.length);
+    $('st-sealed').textContent = fmtBytes(sealed.length);
+    $('st-over').textContent = `+${fmtBytes(sealed.length - plain.length)}`;
+    $('st-time').textContent = fmtMs(ms);
+    renderPipeline(true);
+    renderAnatomy();
+    const check = tryDecrypt(sealed);
+    showVerdict(check.ok
+      ? { ok: true, title: 'Özgün dosya doğrulandı ve açıldı', detail: preview(check.out) }
+      : { ok: false, title: 'Beklenmeyen hata', detail: check.error });
+    $('btn-download').disabled = false;
+  } catch (e) {
+    showVerdict({ ok: false, title: 'Şifrelenemedi', detail: e.message || String(e) });
+  } finally {
+    $('btn-encrypt').disabled = false;
+  }
+}
+
+function preview(bytes) {
+  try { const t = dec.decode(bytes); return `Çözülen mesaj: “${t.length > 140 ? t.slice(0, 140) + '…' : t}”`; }
+  catch { return `Çözülen veri: ${fmtBytes(bytes.length)}`; }
+}
+
+// ---- 2: anatomi ------------------------------------------------------------
+let currentFields = [];
+function renderAnatomy() {
+  const bytes = state.working;
+  currentFields = fields(bytes, state.usedMode);
+  const bar = $('bar'), legend = $('legend');
+  bar.replaceChildren(); legend.replaceChildren();
+  for (const f of currentFields) {
+    const size = f.to - f.from;
+    const seg = document.createElement('div');
+    seg.style.setProperty('--c', COLORS[f.key]);
+    seg.style.flex = `${Math.log2(size + 1)} 1 0`;
+    seg.title = `${f.label} · ${size} bayt`;
+    seg.dataset.f = f.index;
+    bar.append(seg);
+
+    const item = document.createElement('button');
+    item.type = 'button'; item.dataset.f = f.index;
+    item.style.setProperty('--c', COLORS[f.key]);
+    const sw = document.createElement('i');
+    const name = document.createElement('span'); name.textContent = f.label;
+    const sz = document.createElement('span'); sz.className = 'sz'; sz.textContent = `${f.from}–${f.to - 1} · ${fmtBytes(size)}`;
+    item.append(sw, name, sz); legend.append(item);
+  }
+  renderHex();
+}
+
+const HEAD_LIMIT = 1536, TAIL = 64;
+function renderHex() {
+  const bytes = state.working, original = state.sealed;
+  const root = $('hex');
+  root.replaceChildren();
+  const ranges = bytes.length <= HEAD_LIMIT + TAIL + 16
+    ? [[0, bytes.length]]
+    : [[0, HEAD_LIMIT], [bytes.length - (bytes.length % 16 || 16) - TAIL + 16, bytes.length]];
+  let fi = 0;
+  ranges.forEach(([from, to], ri) => {
+    if (ri) {
+      const gap = document.createElement('div'); gap.className = 'gap';
+      gap.textContent = `      ⋮ ${fmtBytes(from - ranges[0][1])} gösterilmiyor ⋮`;
+      root.append(gap);
+    }
+    for (let row = from; row < to; row += 16) {
+      const line = document.createElement('div'); line.className = 'line';
+      const off = document.createElement('span'); off.className = 'off'; off.textContent = row.toString(16).padStart(6, '0');
+      const cells = document.createElement('span'); cells.className = 'bytes';
+      for (let i = row; i < Math.min(row + 16, to); i++) {
+        while (fi < currentFields.length - 1 && i >= currentFields[fi].to) fi++;
+        if (i < currentFields[fi].from) fi = currentFields.findIndex((f) => i >= f.from && i < f.to);
+        const f = currentFields[fi];
+        const b = document.createElement('span');
+        b.className = 'b' + (i >= original.length || bytes[i] !== original[i] ? ' changed' : '');
+        b.textContent = hex2(bytes[i]);
+        b.dataset.i = i; b.dataset.f = f ? f.index : '';
+        if (f) b.style.setProperty('--c', COLORS[f.key]);
+        cells.append(b);
+      }
+      line.append(off, cells); root.append(line);
+    }
+  });
+}
+
+function highlight(index) {
+  const on = index !== null;
+  for (const root of [$('bar'), $('hex')]) {
+    root.classList.toggle('dim', on);
+    root.querySelectorAll('.hot').forEach((e) => e.classList.remove('hot'));
+    if (on) root.querySelectorAll(`[data-f="${index}"]`).forEach((e) => e.classList.add('hot'));
+  }
+  $('legend').querySelectorAll('button').forEach((e) => e.classList.toggle('hot', e.dataset.f === String(index)));
+}
+for (const id of ['bar', 'legend']) {
+  $(id).addEventListener('pointerover', (e) => { const t = e.target.closest('[data-f]'); if (t) highlight(Number(t.dataset.f)); });
+  $(id).addEventListener('pointerleave', () => highlight(null));
+  $(id).addEventListener('focusin', (e) => { const t = e.target.closest('[data-f]'); if (t) highlight(Number(t.dataset.f)); });
+  $(id).addEventListener('focusout', () => highlight(null));
+}
+
+// ---- 3: kurcalama ------------------------------------------------------------
+function fieldAt(i) { return currentFields.find((f) => i >= f.from && i < f.to); }
+
+// Parola modunda Argon2 maliyet alanında yalnızca en düşük bit çevrilir:
+// yüksek bitler gigabaytlarca bellek isteyen (ama yine de reddedilecek) bir
+// hesaplama başlatıp sekmeyi dondurabilir.
+function safeBit(i) { return state.usedMode === 'password' && i >= 40 && i < 52 ? 0 : rand(8); }
+
+function flipAt(i, bit = safeBit(i)) {
+  state.working[i] ^= 1 << bit;
+  const f = fieldAt(i);
+  return `bayt ${i}, bit ${bit} çevrildi (${f ? f.label : 'bilinmeyen alan'})`;
+}
+
+const attacks = {
+  flip() { state.working = state.sealed.slice(); return flipAt(rand(state.working.length)); },
+  truncate() {
+    const cut = 1 + rand(Math.min(64, state.sealed.length - 1));
+    state.working = state.sealed.slice(0, state.sealed.length - cut);
+    return `son ${cut} bayt kesildi`;
+  },
+  append() {
+    const extra = 1 + rand(32);
+    const w = new Uint8Array(state.sealed.length + extra);
+    w.set(state.sealed); crypto.getRandomValues(w.subarray(state.sealed.length));
+    state.working = w;
+    return `sona ${extra} rastgele bayt eklendi`;
+  },
+  swap() {
+    state.working = state.sealed.slice();
+    state.working[6] = state.working[6] === 1 ? 2 : 1;
+    return 'başlıktaki şifre kimliği değiştirildi (algoritma düşürme denemesi)';
+  },
+};
+
+function record(result, what) {
+  state.tally.total++;
+  if (result.ok) state.tally.accepted++; else state.tally.rejected++;
+  $('t-total').textContent = state.tally.total;
+  $('t-rejected').textContent = state.tally.rejected;
+  $('t-accepted').textContent = state.tally.accepted;
+  $('t-accepted').style.color = state.tally.accepted ? 'var(--bad)' : '';
+  const li = document.createElement('li');
+  if (result.ok) li.className = 'pass';
+  li.textContent = `${what} → ${result.ok ? 'KABUL EDİLDİ' : 'reddedildi'}`;
+  $('log').prepend(li);
+  while ($('log').children.length > 60) $('log').lastChild.remove();
+}
+
+function showVerdict({ ok, title, detail }) {
+  const v = $('verdict');
+  v.className = 'verdict ' + (ok ? 'ok' : 'bad');
+  v.replaceChildren();
+  const s = document.createElement('strong'); s.textContent = title;
+  const d = document.createElement('span'); d.className = 'muted'; d.textContent = detail;
+  v.append(s, d);
+}
+
+function judge(what, options) {
+  const result = tryDecrypt(state.working, options);
+  record(result, what);
+  showVerdict(result.ok
+    ? { ok: false, title: 'UYARI: değiştirilmiş veri kabul edildi', detail: what }
+    : { ok: true, title: 'Saldırı reddedildi', detail: `${what}. Kütüphanenin yanıtı: “${result.error}”` });
+  renderAnatomy();
+}
+
+async function runAttack(name) {
+  if (!state.sealed) return;
+  if (name === 'wrongkey') {
+    state.working = state.sealed.slice();
+    return judge(state.usedMode === 'password' ? 'yanlış parola denendi' : 'başka bir gizli anahtar denendi', { wrong: true });
+  }
+  if (name === 'storm') {
+    const kinds = ['flip', 'flip', 'flip', 'truncate', 'append'];
+    const count = state.usedMode === 'password' ? 30 : 100;
+    showVerdict({ ok: true, title: 'Saldırılar çalışıyor…', detail: `${count} rastgele değişiklik deneniyor` });
+    await nextFrame();
+    const before = state.tally.accepted;
+    for (let i = 0; i < count; i++) {
+      const what = attacks[kinds[rand(kinds.length)]]();
+      record(tryDecrypt(state.working), what);
+      if (i % 10 === 9) await nextFrame();
+    }
+    const leaked = state.tally.accepted - before;
+    state.working = state.sealed.slice();
+    renderAnatomy();
+    return showVerdict(leaked
+      ? { ok: false, title: `UYARI: ${leaked} saldırı kabul edildi`, detail: 'Bu bir hatadır.' }
+      : { ok: true, title: `${count} saldırının ${count}'ü reddedildi`, detail: 'Rastgele bit çevirme, kesme ve ekleme denemelerinin hiçbiri geçemedi.' });
+  }
+  judge(attacks[name]());
+}
+
+$('hex').addEventListener('click', (e) => {
+  const cell = e.target.closest('.b');
+  if (!cell || !state.sealed) return;
+  const scroll = $('hex').scrollTop;
+  const i = Number(cell.dataset.i);
+  judge(flipAt(i, 0));
+  $('hex').scrollTop = scroll;
+});
+document.querySelectorAll('[data-attack]').forEach((b) => b.addEventListener('click', () => runAttack(b.dataset.attack)));
+$('btn-reset').addEventListener('click', () => {
+  if (!state.sealed) return;
+  state.working = state.sealed.slice();
+  renderAnatomy();
+  const check = tryDecrypt(state.working);
+  showVerdict({ ok: check.ok, title: check.ok ? 'Özgün dosya doğrulandı ve açıldı' : 'Hata', detail: check.ok ? preview(check.out) : check.error });
+});
+
+// ---- 4: hız ------------------------------------------------------------------
+function renderSpeed(browser) {
+  const rows = [
+    ['XChaCha20-Poly1305 · tarayıcı', browser?.xchacha, false],
+    ['AES-256-GCM · tarayıcı', browser?.aes, false],
+    ['XChaCha20-Poly1305 · yerel', NATIVE.xchacha, true],
+    ['AES-256-GCM · yerel', NATIVE.aes, true],
+  ];
+  const max = Math.max(...rows.map((r) => r[1] || 0));
+  const root = $('speed');
+  root.replaceChildren();
+  for (const [name, value, native] of rows) {
+    const r = document.createElement('div'); r.className = 'r';
+    const n = document.createElement('span'); n.textContent = name;
+    const track = document.createElement('div'); track.className = 'track';
+    const fill = document.createElement('div'); fill.className = 'fill' + (native ? ' native' : '');
+    track.append(fill);
+    const v = document.createElement('span'); v.className = 'v';
+    v.textContent = value ? `${Math.round(value).toLocaleString('tr-TR')} MiB/s` : 'ölçülmedi';
+    r.append(n, track, v); root.append(r);
+    requestAnimationFrame(() => { fill.style.width = value ? `${Math.max(1, value / max * 100)}%` : '0'; });
+  }
+}
+
+async function bench() {
+  const button = $('btn-bench');
+  button.disabled = true; button.textContent = 'Ölçülüyor…';
+  await nextFrame();
+  const data = new Uint8Array(8 << 20);
+  const key = zirh.keygen().public;
+  const result = {};
+  for (const cipher of ['xchacha', 'aes']) {
+    let best = Infinity;
+    for (let i = 0; i < 3; i++) {
+      const t0 = performance.now();
+      zirh.encrypt_for(data, key, cipher);
+      best = Math.min(best, performance.now() - t0);
+      await nextFrame();
+    }
+    result[cipher] = best > 0.5 ? 8 / (best / 1000) : 0; // zamanlayıcı çözünürlüğü yetersizse 'ölçülmedi'
+    renderSpeed(result);
+  }
+  button.disabled = false; button.textContent = 'Yeniden ölç';
+}
+
+// ---- olaylar ve başlangıç -------------------------------------------------------
+function setToggle(attr, value) {
+  document.querySelectorAll(`[data-${attr}]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === value)));
+}
+document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+  state.mode = b.dataset.mode; setToggle('mode', state.mode);
+  $('pane-password').hidden = state.mode !== 'password';
+  $('pane-hybrid').hidden = state.mode !== 'hybrid';
+  renderPipeline(false);
+}));
+document.querySelectorAll('[data-cipher]').forEach((b) => b.addEventListener('click', () => {
+  state.cipher = b.dataset.cipher; setToggle('cipher', state.cipher); renderPipeline(false);
+}));
+$('btn-keygen').addEventListener('click', setKeys);
+$('btn-encrypt').addEventListener('click', encrypt);
+$('btn-bench').addEventListener('click', bench);
+$('btn-download').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([state.sealed], { type: 'application/octet-stream' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: 'mesaj.zirh' });
+  a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+renderPipeline(false);
+renderSpeed(null);
+try {
+  await init();
+  $('chip-wasm').classList.add('live');
+  $('chip-wasm').querySelector('b').textContent = 'çalışıyor';
+  $('chip-version').textContent = zirh.version();
+  setKeys();
+  $('btn-encrypt').disabled = false;
+  $('btn-bench').disabled = false;
+  await encrypt();
+} catch (e) {
+  $('chip-wasm').classList.add('dead');
+  $('chip-wasm').querySelector('b').textContent = 'yüklenemedi';
+  showVerdict({ ok: false, title: 'WebAssembly modülü yüklenemedi', detail: `Sayfayı bir web sunucusu üzerinden açın (dosya olarak açılınca tarayıcı modülü engeller). Ayrıntı: ${e.message || e}` });
+}
+</script>
+</body>
+</html>

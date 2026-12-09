@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = ["crates/zirh", "crates/zirh-cli", "crates/zirh-wasm"]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+[profile.bench]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+
+# Bağımlılıkları (kripto ilkelleri) test/dev derlemelerinde de optimize et;
+# aksi halde Argon2 ve ML-KEM debug modda çok yavaş kalır.
+[profile.dev.package."*"]
+opt-level = 3

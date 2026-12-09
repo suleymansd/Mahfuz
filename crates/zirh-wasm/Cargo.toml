@@ -1,0 +1,17 @@
+[package]
+name = "zirh-wasm"
+version = "0.1.0"
+edition = "2024"
+description = "Zırh kütüphanesinin tarayıcı (WebAssembly) bağlayıcısı"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+zirh = { path = "../zirh" }
+wasm-bindgen = "0.2"
+getrandom = { version = "0.4.4", features = ["wasm_js"] }
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false

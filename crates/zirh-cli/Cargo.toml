@@ -1,0 +1,14 @@
+[package]
+name = "zirh-cli"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "zirh"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+rpassword = "7.5.5"
+zeroize = "1.9.2"
+zirh = { version = "0.1.0", path = "../zirh" }
