@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 290" width="960" height="290" role="img" aria-labelledby="t d">
+  <title id="t">Tek bir bit değişirse</title>
+  <desc id="d">Şifreli dosyanın baytları doğrulanır. Dokunulmamış dosya çözülür. Tek bir bit çevrildiğinde doğrulama etiketi uyuşmaz ve çözme reddedilir.</desc>
+  <style>
+    .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+    .h1 { font-size: 20px; font-weight: 700; fill: #e6edf3; }
+    .sub { font-size: 13px; fill: #8b949e; }
+    .cell { fill: #161b22; stroke: #30363d; stroke-width: 1.5; }
+    .hx { font-size: 15px; fill: #e6edf3; text-anchor: middle; }
+    .lbl { font-size: 11.5px; fill: #8b949e; text-anchor: middle; }
+    .msg { font-size: 14px; font-weight: 600; }
+    .anim { animation-duration: 8s; animation-timing-function: linear; animation-iteration-count: infinite; }
+    .flip { animation-name: flip; }
+    .ok { animation-name: ok; }
+    .bad { animation-name: bad; }
+    .scan { animation-name: scan; }
+    @keyframes flip { 0%, 44% { opacity: 0; } 46%, 97% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes ok { 0%, 34% { opacity: 0; } 36%, 43% { opacity: 1; } 45%, 100% { opacity: 0; } }
+    @keyframes bad { 0%, 67% { opacity: 0; } 69%, 97% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes scan {
+      0% { transform: translateX(0); opacity: 1; }
+      34% { transform: translateX(858px); opacity: 1; }
+      36% { transform: translateX(858px); opacity: 0; }
+      46% { transform: translateX(0); opacity: 0; }
+      48% { transform: translateX(0); opacity: 1; }
+      67% { transform: translateX(618px); opacity: 1; }
+      97% { transform: translateX(618px); opacity: 1; }
+      100% { transform: translateX(618px); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { .anim { animation: none; } }
+  </style>
+
+  <rect x="0.5" y="0.5" width="959" height="289" rx="12" fill="#0d1117" stroke="#30363d"/>
+
+  <text x="32" y="44" class="sans h1">Tek bir bit değişirse</text>
+  <text x="32" y="67" class="sans sub">Her parça kendi doğrulama etiketini taşır. Etiket tutmazsa çözme durur; değiştirilmiş veri asla "başarılı" diye dönmez.</text>
+
+  <!-- Bayt hücreleri: 8 başlık baytı + 8 şifreli bayt -->
+  <g>
+    <rect class="cell" x="51" y="112" width="48" height="40" rx="6"/>
+    <rect class="cell" x="105" y="112" width="48" height="40" rx="6"/>
+    <rect class="cell" x="159" y="112" width="48" height="40" rx="6"/>
+    <rect class="cell" x="213" y="112" width="48" height="40" rx="6"/>
+    <rect class="cell" x="267" y="112" width="48" height="40" rx="6"/>
+    <rect class="cell" x="321" y="112" width="48" height="40" rx="6"/>
+    <rect class="cell" x="375" y="112" width="48" height="40" rx="6"/>
+    <rect class="cell" x="429" y="112" width="48" height="40" rx="6"/>
+    <rect class="cell" x="483" y="112" width="48" height="40" rx="6"/>
+    <rect class="cell" x="537" y="112" width="48" height="40" rx="6"/>
+    <rect class="cell" x="591" y="112" width="48" height="40" rx="6"/>
+    <rect class="cell" x="645" y="112" width="48" height="40" rx="6"/>
+    <rect class="cell" x="699" y="112" width="48" height="40" rx="6"/>
+    <rect class="cell" x="753" y="112" width="48" height="40" rx="6"/>
+    <rect class="cell" x="807" y="112" width="48" height="40" rx="6"/>
+    <rect class="cell" x="861" y="112" width="48" height="40" rx="6"/>
+  </g>
+  <g class="mono hx">
+    <text x="75" y="137">4D</text>
+    <text x="129" y="137">48</text>
+    <text x="183" y="137">46</text>
+    <text x="237" y="137">5A</text>
+    <text x="291" y="137">01</text>
+    <text x="345" y="137">02</text>
+    <text x="399" y="137">01</text>
+    <text x="453" y="137">00</text>
+    <text x="507" y="137">A7</text>
+    <text x="561" y="137">3C</text>
+    <text x="615" y="137">9E</text>
+    <text x="669" y="137">51</text>
+    <text x="723" y="137">0B</text>
+    <text x="777" y="137">F2</text>
+    <text x="831" y="137">68</text>
+    <text x="885" y="137">D4</text>
+  </g>
+  <text x="669" y="103" class="mono lbl">01010001</text>
+
+  <!-- Çevrilen bit: 0x51 -> 0x50 -->
+  <g class="anim flip">
+    <rect x="645" y="112" width="48" height="40" rx="6" fill="#2d1215" stroke="#f85149" stroke-width="2"/>
+    <text x="669" y="137" class="mono hx" style="fill:#ff7b72;font-weight:700">50</text>
+    <rect x="630" y="90" width="78" height="18" fill="#0d1117"/>
+    <text x="669" y="103" class="mono lbl" style="fill:#8b949e">0101000<tspan style="fill:#ff7b72;font-weight:700">0</tspan></text>
+  </g>
+
+  <!-- Bölüm etiketleri -->
+  <g fill="none" stroke="#30363d" stroke-width="1.5">
+    <path d="M51 160 V165 H477 V160"/>
+    <path d="M483 160 V165 H909 V160"/>
+  </g>
+  <text x="264" y="183" class="sans lbl">başlık · sihir "MHFZ", sürüm, mod, şifre</text>
+  <text x="696" y="183" class="sans lbl">şifreli parça + doğrulama etiketi</text>
+
+  <!-- Doğrulama taraması -->
+  <g class="anim scan" opacity="0">
+    <rect x="49" y="106" width="3" height="52" rx="1.5" fill="#58a6ff"/>
+  </g>
+
+  <!-- Sonuç -->
+  <rect x="51" y="212" width="858" height="48" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <text x="480" y="241" class="sans msg" text-anchor="middle" fill="#8b949e">Doğrulanıyor…</text>
+
+  <g class="anim ok" opacity="0">
+    <rect x="51" y="212" width="858" height="48" rx="8" fill="#12261e" stroke="#3fb950" stroke-width="1.5"/>
+    <path d="M330 236 l6 6 l11 -13" fill="none" stroke="#3fb950" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="360" y="241" class="sans msg" fill="#56d364">Etiket doğrulandı · dosya çözüldü</text>
+  </g>
+
+  <g class="anim bad">
+    <rect x="51" y="212" width="858" height="48" rx="8" fill="#2d1215" stroke="#f85149" stroke-width="1.5"/>
+    <path d="M296 229 l13 13 M309 229 l-13 13" fill="none" stroke="#f85149" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="322" y="241" class="sans msg" fill="#ff7b72">Etiket uyuşmuyor · çözme reddedildi (1 bit değişti)</text>
+  </g>
+</svg>

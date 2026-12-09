@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 530" width="960" height="530" role="img" aria-labelledby="t d">
+  <title id="t">Mahfuz nasıl çalışır</title>
+  <desc id="d">X25519 ve ML-KEM-768 sırları birleşir, HKDF-SHA-256 ile 32 baytlık dosya anahtarı türetilir. Düz metin 64 KiB'lik parçalara bölünür, her parça AEAD ile şifrelenip doğrulama etiketiyle birlikte .mahfuz dosyasına yazılır.</desc>
+  <style>
+    .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+    .h1 { font-size: 20px; font-weight: 700; fill: #e6edf3; }
+    .sub { font-size: 13px; fill: #8b949e; }
+    .sec { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; fill: #8b949e; }
+    .bt { font-size: 14px; font-weight: 700; fill: #e6edf3; text-anchor: middle; }
+    .bs { font-size: 11.5px; fill: #8b949e; text-anchor: middle; }
+    .cap { font-size: 12px; fill: #8b949e; }
+    .box { fill: #161b22; stroke-width: 1.5; stroke-opacity: .45; animation: glow 9s linear infinite; }
+    .wire { fill: none; stroke: #6e7681; stroke-width: 1.5; stroke-dasharray: 5 6; animation: dash 1s linear infinite; }
+    .wire.key { stroke: #e3b341; }
+    .strip { animation-duration: 9s; animation-timing-function: linear; animation-iteration-count: infinite; }
+    .s0 { animation-name: a0; } .s1 { animation-name: a1; } .s2 { animation-name: a2; } .s3 { animation-name: a3; }
+    @keyframes dash { from { stroke-dashoffset: 22; } to { stroke-dashoffset: 0; } }
+    @keyframes glow {
+      0% { stroke-opacity: .45; stroke-width: 1.5; }
+      3% { stroke-opacity: 1; stroke-width: 2.5; }
+      13% { stroke-opacity: .45; stroke-width: 1.5; }
+      100% { stroke-opacity: .45; stroke-width: 1.5; }
+    }
+    @keyframes a0 { 0%, 35% { opacity: .22; } 38%, 97% { opacity: 1; } 100% { opacity: .22; } }
+    @keyframes a1 { 0%, 71% { opacity: .22; } 74%, 97% { opacity: 1; } 100% { opacity: .22; } }
+    @keyframes a2 { 0%, 76% { opacity: .22; } 79%, 97% { opacity: 1; } 100% { opacity: .22; } }
+    @keyframes a3 { 0%, 81% { opacity: .22; } 84%, 97% { opacity: 1; } 100% { opacity: .22; } }
+    @media (prefers-reduced-motion: reduce) { .box, .wire, .strip { animation: none; } }
+  </style>
+
+  <rect x="0.5" y="0.5" width="959" height="529" rx="12" fill="#0d1117" stroke="#30363d"/>
+
+  <text x="32" y="44" class="sans h1">Mahfuz nasıl çalışır</text>
+  <text x="32" y="67" class="sans sub">İki bağımsız anahtar değişimi tek bir dosya anahtarında birleşir; veri, ayrı ayrı doğrulanan parçalar hâlinde şifrelenir.</text>
+
+  <!-- 1 · ANAHTAR -->
+  <text x="32" y="104" class="sans sec">1 · ANAHTAR</text>
+
+  <path id="w-x" class="wire" d="M212 148 C240 148 240 174 268 174"/>
+  <path id="w-m" class="wire" d="M212 224 C240 224 240 198 268 198"/>
+  <path id="w-c" class="wire" d="M464 186 H520"/>
+  <path id="w-h" class="wire" d="M724 186 H780"/>
+  <path id="w-k" class="wire key" d="M854 222 V292 H532 V334"/>
+
+  <rect class="box" style="animation-delay:.2s" x="32" y="120" width="180" height="56" rx="8" stroke="#58a6ff"/>
+  <text x="122" y="144" class="mono bt" fill="#58a6ff">X25519</text>
+  <text x="122" y="163" class="sans bs">klasik eliptik eğri</text>
+
+  <rect class="box" style="animation-delay:.2s" x="32" y="196" width="180" height="56" rx="8" stroke="#bc8cff"/>
+  <text x="122" y="220" class="mono bt">ML-KEM-768</text>
+  <text x="122" y="239" class="sans bs">kuantum sonrası · FIPS 203</text>
+
+  <rect class="box" style="animation-delay:1.3s" x="268" y="150" width="196" height="72" rx="8" stroke="#8b949e"/>
+  <text x="366" y="181" class="sans bt">Birleşik sır</text>
+  <text x="366" y="201" class="sans bs">ML-KEM sırrı ‖ X25519 sırrı</text>
+
+  <rect class="box" style="animation-delay:2.2s" x="520" y="150" width="204" height="72" rx="8" stroke="#8b949e"/>
+  <text x="622" y="181" class="mono bt">HKDF-SHA-256</text>
+  <text x="622" y="201" class="sans bs">+ dosya tuzu + başlık dökümü</text>
+
+  <rect class="box" style="animation-delay:3.1s" x="780" y="150" width="148" height="72" rx="8" stroke="#e3b341"/>
+  <text x="854" y="181" class="sans bt">Dosya anahtarı</text>
+  <text x="854" y="201" class="sans bs">32 bayt · dosyaya özel</text>
+
+  <text x="32" y="282" class="sans cap">Parola modunda birleşik sırrın yerini Argon2id(parola, tuz) alır.</text>
+
+  <!-- 2 · VERİ -->
+  <text x="32" y="318" class="sans sec">2 · VERİ</text>
+
+  <path id="w-p0" class="wire" d="M172 394 C197 394 197 350 222 350"/>
+  <path id="w-p1" class="wire" d="M172 394 H222"/>
+  <path id="w-p2" class="wire" d="M172 394 C197 394 197 438 222 438"/>
+  <path id="w-a0" class="wire" d="M362 350 C397 350 397 372 432 372"/>
+  <path id="w-a1" class="wire" d="M362 394 H432"/>
+  <path id="w-a2" class="wire" d="M362 438 C397 438 397 416 432 416"/>
+  <path id="w-f" class="wire" d="M632 394 H702"/>
+
+  <rect class="box" style="animation-delay:3.1s" x="32" y="334" width="140" height="120" rx="8" stroke="#8b949e"/>
+  <text x="102" y="360" class="sans bt">Düz metin</text>
+  <g fill="#30363d">
+    <rect x="52" y="374" width="100" height="6" rx="3"/>
+    <rect x="52" y="388" width="84" height="6" rx="3"/>
+    <rect x="52" y="402" width="100" height="6" rx="3"/>
+    <rect x="52" y="416" width="62" height="6" rx="3"/>
+  </g>
+  <text x="102" y="442" class="sans bs">herhangi bir dosya</text>
+
+  <g>
+    <rect class="box" style="animation-delay:4s" x="222" y="334" width="140" height="32" rx="6" stroke="#8b949e"/>
+    <text x="292" y="354" class="sans bs" fill="#e6edf3">parça 0 · 64 KiB</text>
+    <rect class="box" style="animation-delay:4s" x="222" y="378" width="140" height="32" rx="6" stroke="#8b949e"/>
+    <text x="292" y="398" class="sans bs">parça 1 · 64 KiB</text>
+    <rect class="box" style="animation-delay:4s" x="222" y="422" width="140" height="32" rx="6" stroke="#8b949e"/>
+    <text x="292" y="442" class="sans bs">son parça</text>
+  </g>
+
+  <rect class="box" style="animation-delay:4.7s" x="432" y="334" width="200" height="120" rx="8" stroke="#3fb950"/>
+  <text x="532" y="362" class="sans bt">AEAD şifreleme</text>
+  <text x="532" y="384" class="mono bs" style="fill:#e6edf3">XChaCha20-Poly1305</text>
+  <text x="532" y="402" class="sans bs">ya da AES-256-GCM</text>
+  <text x="532" y="432" class="mono bs" style="font-size:11px">nonce = sayaç ‖ son bayrağı</text>
+
+  <rect class="box" style="animation-delay:6.4s" x="702" y="334" width="226" height="120" rx="8" stroke="#3fb950"/>
+  <text x="815" y="353" class="mono bs" style="fill:#e6edf3;font-weight:700">.mahfuz dosyası</text>
+  <g class="mono" font-size="10.5" text-anchor="middle">
+    <g class="strip s0">
+      <rect x="714" y="362" width="202" height="18" rx="3" fill="#30363d"/>
+      <text x="815" y="375" fill="#c9d1d9">başlık · MHFZ, tuz, kapsül</text>
+    </g>
+    <g class="strip s1">
+      <rect x="714" y="384" width="202" height="18" rx="3" fill="#1f6f33"/>
+      <text x="815" y="397" fill="#e6edf3">şifreli parça 0 + etiket</text>
+    </g>
+    <g class="strip s2">
+      <rect x="714" y="406" width="202" height="18" rx="3" fill="#1f6f33"/>
+      <text x="815" y="419" fill="#e6edf3">şifreli parça 1 + etiket</text>
+    </g>
+    <g class="strip s3">
+      <rect x="714" y="428" width="202" height="18" rx="3" fill="#1f6f33"/>
+      <text x="815" y="441" fill="#e6edf3">son parça + etiket</text>
+    </g>
+  </g>
+
+  <!-- Hareket eden paketler: 9 saniyelik tek bir döngünün dilimleri -->
+  <g>
+    <circle r="4.5" fill="#58a6ff" opacity="0">
+      <animateMotion dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.02;0.14;1"><mpath href="#w-x" xlink:href="#w-x"/></animateMotion>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.02;0.03;0.13;0.14;1"/>
+    </circle>
+    <circle r="4.5" fill="#bc8cff" opacity="0">
+      <animateMotion dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.02;0.14;1"><mpath href="#w-m" xlink:href="#w-m"/></animateMotion>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.02;0.03;0.13;0.14;1"/>
+    </circle>
+    <circle r="4.5" fill="#e6edf3" opacity="0">
+      <animateMotion dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.15;0.24;1"><mpath href="#w-c" xlink:href="#w-c"/></animateMotion>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.15;0.16;0.23;0.24;1"/>
+    </circle>
+    <circle r="4.5" fill="#e3b341" opacity="0">
+      <animateMotion dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.25;0.34;1"><mpath href="#w-h" xlink:href="#w-h"/></animateMotion>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.25;0.26;0.33;0.34;1"/>
+    </circle>
+    <circle r="5" fill="#e3b341" opacity="0">
+      <animateMotion dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.36;0.52;1"><mpath href="#w-k" xlink:href="#w-k"/></animateMotion>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.36;0.37;0.51;0.52;1"/>
+    </circle>
+    <circle r="4.5" fill="#e6edf3" opacity="0">
+      <animateMotion dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.36;0.44;1"><mpath href="#w-p0" xlink:href="#w-p0"/></animateMotion>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.36;0.37;0.43;0.44;1"/>
+    </circle>
+    <circle r="4.5" fill="#e6edf3" opacity="0">
+      <animateMotion dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.36;0.44;1"><mpath href="#w-p1" xlink:href="#w-p1"/></animateMotion>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.36;0.37;0.43;0.44;1"/>
+    </circle>
+    <circle r="4.5" fill="#e6edf3" opacity="0">
+      <animateMotion dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.36;0.44;1"><mpath href="#w-p2" xlink:href="#w-p2"/></animateMotion>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.36;0.37;0.43;0.44;1"/>
+    </circle>
+    <circle r="4.5" fill="#e6edf3" opacity="0">
+      <animateMotion dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.52;0.60;1"><mpath href="#w-a0" xlink:href="#w-a0"/></animateMotion>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.52;0.53;0.59;0.60;1"/>
+    </circle>
+    <circle r="4.5" fill="#e6edf3" opacity="0">
+      <animateMotion dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.57;0.65;1"><mpath href="#w-a1" xlink:href="#w-a1"/></animateMotion>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.57;0.58;0.64;0.65;1"/>
+    </circle>
+    <circle r="4.5" fill="#e6edf3" opacity="0">
+      <animateMotion dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.62;0.70;1"><mpath href="#w-a2" xlink:href="#w-a2"/></animateMotion>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.62;0.63;0.69;0.70;1"/>
+    </circle>
+    <circle r="4.5" fill="#3fb950" opacity="0">
+      <animateMotion dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.66;0.72;1"><mpath href="#w-f" xlink:href="#w-f"/></animateMotion>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.66;0.67;0.71;0.72;1"/>
+    </circle>
+    <circle r="4.5" fill="#3fb950" opacity="0">
+      <animateMotion dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.71;0.77;1"><mpath href="#w-f" xlink:href="#w-f"/></animateMotion>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.71;0.72;0.76;0.77;1"/>
+    </circle>
+    <circle r="4.5" fill="#3fb950" opacity="0">
+      <animateMotion dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.76;0.82;1"><mpath href="#w-f" xlink:href="#w-f"/></animateMotion>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.76;0.77;0.81;0.82;1"/>
+    </circle>
+  </g>
+
+  <!-- Alt özet -->
+  <g class="sans cap">
+    <circle cx="38" cy="496" r="4" fill="#bc8cff"/>
+    <text x="50" y="500">Açmak için iki katmanı birden kırmak gerekir</text>
+    <circle cx="358" cy="496" r="4" fill="#3fb950"/>
+    <text x="370" y="500">Sıra değişimi, kesme ve ekleme yakalanır</text>
+    <circle cx="656" cy="496" r="4" fill="#e3b341"/>
+    <text x="668" y="500">Başlığın tamamı anahtara bağlıdır</text>
+  </g>
+</svg>
